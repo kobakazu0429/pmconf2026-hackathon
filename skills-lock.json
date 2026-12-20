@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "microinteractions": {
+      "computedHash": "f2f12e8a28b2f6e6f287aeba21c574d4bf48193e90743586ed8a1348b0fbfd16",
+      "source": "microinteractions.dev",
+      "sourceType": "well-known",
+      "sourceUrl": "https://microinteractions.dev",
+      "wellKnownDigest": "sha256:4c2f46bca1772746395c43444024e4b7b75bde43a098f7e7ffb75ec7e018ce6b"
+    }
+  },
+  "version": 2
+}

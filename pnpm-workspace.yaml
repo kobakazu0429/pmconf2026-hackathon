@@ -1,0 +1,13 @@
+# Same defaults as `void init` writes for pnpm.
+# better-sqlite3 ships prebuilt binaries (prebuilds/linux-arm64.node etc.), so keep its build OFF.
+# Allowing it makes pnpm run `node-gyp rebuild`, which fails here because node-gyp is not installed.
+allowBuilds:
+  better-sqlite3: false
+  esbuild: true
+  sharp: true
+  workerd: true
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4000
+  vite-plus: 1.11.0
+overrides:
+  vite@*: "catalog:"

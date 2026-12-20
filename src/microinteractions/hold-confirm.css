@@ -1,0 +1,271 @@
+/* Copied unchanged from https://microinteractions.dev/hold-confirm/ (## Implementation).
+   Keep the timings, distances and thresholds as they are: they were tuned together. */
+.hold-demo, .hold-demo * {
+  box-sizing: border-box;
+}
+
+.hold-demo {
+  font-family: system-ui, sans-serif;
+  position: relative;
+  display: inline-flex;
+}
+
+.hold-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.hold-button {
+  --hold-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --hold-confirmed: 0;
+  --hold-state-duration: 0ms;
+  --hold-release-duration: 0ms;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  min-width: 208px;
+  min-height: 48px;
+  place-items: center;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: oklch(0.23 0.012 258.74);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  /* A vertical swipe scrolls the page; the browser cancels the pointer, which cancels the hold. */
+  touch-action: pan-y;
+}
+
+.hold-button::before,
+.hold-layer-progress::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: transform 140ms var(--hold-ease);
+}
+
+.hold-button::before {
+  background: oklch(0.925 0.004 258.74);
+  transition:
+    background-color 150ms ease,
+    transform 140ms var(--hold-ease);
+}
+
+.hold-layer-progress::before {
+  background: oklch(0.23 0.012 258.74);
+}
+
+.hold-button:focus-visible {
+  outline: 2px solid oklch(0.23 0.012 258.74);
+  outline-offset: 4px;
+}
+
+@media (forced-colors: none) {
+  .hold-button[data-pointer-focus] {
+    outline: none;
+  }
+}
+
+.hold-button[data-state='confirmed'] {
+  --hold-confirmed: 1;
+}
+
+
+.hold-labels {
+  display: inline-grid;
+  justify-items: center;
+  opacity: calc(1 - var(--hold-confirmed));
+  transition: opacity var(--hold-state-duration) var(--hold-ease);
+}
+
+.hold-idle,
+.hold-waiting,
+.hold-sizer {
+  grid-area: 1 / 1;
+}
+
+.hold-sizer {
+  visibility: hidden;
+  /* The check (18px) and its gap (8px). */
+  padding-inline-start: 26px;
+}
+
+.hold-waiting {
+  visibility: hidden;
+}
+
+.hold-button:is(
+    [data-state='holding'],
+    [data-state='confirmed']
+  )
+  .hold-idle {
+  visibility: hidden;
+}
+
+.hold-button:is(
+    [data-state='holding'],
+    [data-state='confirmed']
+  )
+  .hold-waiting {
+  visibility: visible;
+}
+
+.hold-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: inherit;
+  color: oklch(0.995 0.002 258.74);
+  pointer-events: none;
+}
+
+.hold-layer-progress {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path var(--hold-release-duration) var(--hold-ease);
+}
+
+.hold-layer-done {
+  opacity: var(--hold-confirmed);
+  transform: translateY(calc((1 - var(--hold-confirmed)) * -3px));
+  transition:
+    opacity var(--hold-state-duration) var(--hold-ease),
+    transform var(--hold-state-duration) var(--hold-ease);
+}
+
+/* If your reduced-motion reset forces `transition-duration`, exempt `[data-hold-progress]`:
+   this fill shows the wait, and at 0ms it would jump to full on press. */
+.hold-button[data-state='holding'] .hold-layer-progress {
+  clip-path: inset(0);
+  transition: clip-path var(--hold-duration) linear;
+}
+
+.hold-button[data-state='confirmed'] .hold-layer-progress {
+  clip-path: inset(0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hold-button:hover::before {
+    background: oklch(0.902 0.004 258.74);
+  }
+}
+
+/* Keyboard, virtual clicks, and reduced motion keep the linear fill but skip the short transitions. */
+@media (prefers-reduced-motion: no-preference) {
+  .hold-button[data-input='pointer'] {
+    --hold-state-duration: 160ms;
+    --hold-release-duration: 180ms;
+  }
+
+  .hold-button[data-pressed]::before,
+  .hold-button[data-pressed]
+    .hold-layer-progress::before {
+    transform: scale(0.98);
+  }
+}
+
+.hold-dialog {
+  width: min(320px, calc(100vw - 32px));
+  margin: auto;
+  padding: 20px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  background: oklch(0.23 0.012 258.74);
+  color: oklch(0.995 0.002 258.74);
+  font-family: inherit;
+}
+
+.hold-dialog::backdrop {
+  background: oklch(0.23 0.012 258.74 / 0.24);
+}
+
+.hold-dialog p {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.hold-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hold-dialog button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hold-dialog button[value='confirm'] {
+  background: oklch(0.995 0.002 258.74);
+  color: oklch(0.23 0.012 258.74);
+}
+
+.hold-dialog button:focus-visible {
+  outline: 2px solid oklch(0.995 0.002 258.74);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hold-dialog button[value='cancel']:hover {
+    background: color-mix(in oklch, oklch(0.995 0.002 258.74) 12%, transparent);
+  }
+}
+
+@media (forced-colors: active) {
+  .hold-button {
+    color: ButtonText;
+    outline: 1px solid ButtonText;
+    outline-offset: 0;
+  }
+
+  .hold-button:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 4px;
+  }
+
+  .hold-button::before,
+  .hold-button:hover::before {
+    background: ButtonFace;
+  }
+
+  .hold-layer {
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .hold-layer-progress::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

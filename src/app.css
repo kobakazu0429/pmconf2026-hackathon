@@ -1,0 +1,1051 @@
+:root {
+  color-scheme: light;
+  /* From the design mockup: white screens, light blue controls */
+  --accent: #6d9fdc;
+  --ink: #1c1c1e;
+  --muted: #8e8e93;
+  --line: #e5e5ea;
+  --soft: #f2f2f7;
+  --danger: #d0453a;
+  /* Background shown outside the 375px column on screens wider than 890px */
+  --page-bg: #e6e8ec;
+  --page-dot: #d3d7de;
+  --app-width-desktop: 375px;
+  --topbar-height: 56px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  /* The app never scrolls, and pinch / double tap must not zoom the page (see usePreventPageZoom).
+     Screens that scroll (timeline, save) allow vertical panning on their own scroll box. */
+  touch-action: none;
+  overflow: hidden;
+}
+
+body {
+  background: #fff;
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ≤890px (phones, tablets in portrait): the app fills the screen */
+.app {
+  --app-w: 100vw;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* >890px (PCs): a fixed 375px column, with the page background around it */
+@media (min-width: 891px) {
+  body {
+    background-color: var(--page-bg);
+    background-image: radial-gradient(var(--page-dot) 1px, transparent 1px);
+    background-size: 16px 16px;
+  }
+
+  .app {
+    --app-w: var(--app-width-desktop);
+    width: var(--app-width-desktop);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.18);
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.topbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--topbar-height) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 16px 0;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--accent);
+}
+
+.icon-button--large {
+  width: 56px;
+  height: 56px;
+}
+
+.icon-button:active {
+  opacity: 0.6;
+}
+
+/* ---------- Viewfinder ---------- */
+
+/* Right under the top bar, as tall as a full-width 3:4 frame; on short screens it gives way
+   to the controls and the frame narrows */
+.stage {
+  display: grid;
+  flex: 0 1 auto;
+  place-items: center;
+  height: calc(var(--app-w) * 4 / 3);
+  min-height: 0;
+  container-type: size;
+}
+
+/* Everything under the viewfinder, centred in the space left */
+/* The お手本 row sits right under the viewfinder (as in the mockup); the shutter row takes the rest */
+.dock {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.frame {
+  position: relative;
+  width: min(100cqw, 100cqh * 3 / 4);
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  /* Belt and braces: Safari can paint a transformed <video> outside an overflow: hidden box */
+  clip-path: inset(0);
+  isolation: isolate;
+  background: #111;
+  /* Pinch zooms the camera, not the page */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* ?noclip: to check on a phone whether the extra clipping costs frames */
+.frame--noclip {
+  clip-path: none;
+  isolation: auto;
+}
+
+.viewfinder,
+.reference-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The お手本 over the live picture, cut to 3:4 the same way the photos are */
+.reference-overlay {
+  pointer-events: none;
+}
+
+/* Rule-of-thirds lines */
+.grid-lines {
+  --grid: rgb(255 255 255 / 0.7);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(100% / 3 - 0.5px),
+      var(--grid) 0 calc(100% / 3 + 0.5px),
+      transparent 0 calc(200% / 3 - 0.5px),
+      var(--grid) 0 calc(200% / 3 + 0.5px),
+      transparent 0
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(100% / 3 - 0.5px),
+      var(--grid) 0 calc(100% / 3 + 0.5px),
+      transparent 0 calc(200% / 3 - 0.5px),
+      var(--grid) 0 calc(200% / 3 + 0.5px),
+      transparent 0
+    );
+}
+
+.overlay-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+  color: rgb(255 255 255 / 0.85);
+}
+
+.overlay-message p {
+  margin: 0;
+}
+
+/* お手本 / 本番, at the top of the viewfinder */
+.mode-pill {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  min-width: 96px;
+  min-height: 32px;
+  padding: 0 18px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  transform: translateX(-50%);
+}
+
+.mode-pill:active {
+  background: #eef4fc;
+}
+
+/* 本番: filled, so the two modes tell apart at a glance */
+.mode-pill--shot {
+  background: var(--accent);
+  color: #fff;
+}
+
+.mode-pill--shot:active {
+  background: #5a8bc8;
+}
+
+.lens-button {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: flash 0.25s ease-out forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Zoom presets, floating at the bottom of the viewfinder */
+.zoom-bar {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  transform: translateX(-50%);
+}
+
+.zoom-stop {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.45);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-stop.is-active {
+  min-width: 44px;
+  color: #ffd60a;
+  font-size: 13px;
+}
+
+/* Large zoom read-out while zooming, under the mode pill */
+.zoom-readout {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.5);
+  color: #ffd60a;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.zoom-readout.is-visible {
+  opacity: 1;
+  transition-duration: 0s;
+}
+
+/* ---------- The pile of shots in the corner of the viewfinder ---------- */
+
+.stack {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: 46px;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.stack__card,
+.flying-card {
+  padding: 2px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+.stack__card {
+  position: absolute;
+  inset: 0;
+}
+
+.stack__card img,
+.flying-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1px;
+  object-fit: cover;
+}
+
+.stack__card--1 {
+  transform: translate(-4px, 1px) rotate(-8deg);
+}
+
+.stack__card--2 {
+  transform: translate(4px, -1px) rotate(7deg);
+}
+
+.stack__count {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  animation: pop 0.3s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.flying-card {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform-origin: 0 0;
+}
+
+/* ---------- お手本 overlay controls, between the viewfinder and the shutter ---------- */
+
+.overlay-controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 16px 0 20px;
+}
+
+/* 20% | ——|——|——|——| | ON, as in the mockup: value on the left, switch on the right */
+.overlay-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+}
+
+/* OFF: the value and the slider go, their room stays */
+.overlay-row.is-off .opacity-value,
+.overlay-row.is-off .opacity-slider {
+  visibility: hidden;
+}
+
+/* 44px tall to tap, drawn as the mockup's small outlined pill */
+.toggle {
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.toggle__pill {
+  min-width: 52px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--muted);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.toggle.is-on .toggle__pill {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* A line with a tick on each step; the thumb jumps from step to step with no transition
+   (edge-aware tooltip study: the slider follows the hand directly) */
+.opacity-slider {
+  --thumb: 22px;
+  position: relative;
+  height: 44px;
+  touch-action: pan-y;
+}
+
+.opacity-slider,
+.opacity-slider * {
+  transition-property: none;
+}
+
+/* From the first step's thumb centre to the last one's, where the native thumb's centre runs */
+.opacity-slider__track {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--thumb) / 2);
+  left: calc(var(--thumb) / 2);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 12px;
+  margin-top: -6px;
+  pointer-events: none;
+}
+
+.opacity-slider__track::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.opacity-slider__tick {
+  position: relative;
+  width: 1.5px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
+.opacity-slider input {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.opacity-slider input::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+
+.opacity-slider input::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+
+.opacity-slider input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((44px - var(--thumb)) / 2);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.opacity-slider input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.opacity-slider input:focus-visible {
+  outline: none;
+}
+
+.opacity-slider input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.opacity-slider input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The value over a hidden copy of the widest one, so the slider never shifts */
+.opacity-value {
+  display: inline-grid;
+  justify-items: start;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.opacity-value > * {
+  grid-area: 1 / 1;
+}
+
+.opacity-value__widest {
+  visibility: hidden;
+}
+
+/* ---------- Shutter row ---------- */
+
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  flex: 1 0 auto;
+  min-height: calc(104px + env(safe-area-inset-bottom));
+  padding: 4px 24px calc(12px + env(safe-area-inset-bottom));
+}
+
+.shutter {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 1.5px solid #8e8e93;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 4px #fff,
+    inset 0 0 0 5.5px #8e8e93;
+  transition:
+    transform 0.1s ease,
+    opacity 0.2s ease;
+}
+
+.shutter:active:not(:disabled) {
+  transform: scale(0.92);
+}
+
+.shutter:disabled {
+  opacity: 0.35;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Over the bottom of the viewfinder, above the zoom presets */
+.toast {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  z-index: 40;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgb(28 28 30 / 0.85);
+  color: #fff;
+  font-size: 13px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: toast-in 0.2s ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+}
+
+/* ---------- Buttons ---------- */
+
+.pill {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* これを選ぶ: a filled pill, as in the mockup */
+.choose-button {
+  min-width: 128px;
+  min-height: 44px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.choose-button:active:not(:disabled) {
+  background: #5a8bc8;
+}
+
+.choose-button:disabled {
+  opacity: 0.5;
+}
+
+/* On the dark viewfinder (camera errors) */
+.pill--light {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+
+.pill:active {
+  opacity: 0.7;
+}
+
+.text-button {
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.text-button:disabled {
+  opacity: 0.4;
+}
+
+.text-button:active:not(:disabled) {
+  opacity: 0.6;
+}
+
+/* ---------- Menu sheet ---------- */
+
+.sheet {
+  width: 100%;
+  max-width: 100%;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 16px 0 0;
+  background: #fff;
+  color: var(--ink);
+}
+
+@media (min-width: 891px) {
+  .sheet {
+    max-width: var(--app-width-desktop);
+  }
+}
+
+.sheet::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.sheet__body {
+  display: grid;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom));
+}
+
+.sheet__item {
+  min-height: 52px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.sheet__item:last-child {
+  border-bottom: 0;
+}
+
+/* グリッド  [ON]: label on the left, the same pill as the お手本 switch on the right */
+.sheet__switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 0 4px;
+  color: var(--ink);
+}
+
+.sheet__switch .toggle {
+  height: auto;
+}
+
+.sheet__item--danger {
+  color: var(--danger);
+}
+
+.sheet__note {
+  margin: 0;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* ---------- Screens over the camera (timeline, detail, select) ---------- */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  animation: screen-in 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Holds one screen and makes the ones under the top inert; adds no box of its own */
+.screen-slot {
+  display: contents;
+}
+
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+.screen__header {
+  display: grid;
+  flex: none;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  height: calc(64px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 12px 0;
+}
+
+.screen__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.screen__empty {
+  margin: auto;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* Choose a shot */
+.select {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 0;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  /* A scroller like the other screens: a vertical drag that starts on the dots is then the
+     browser's, as the worm dots study expects, and not a press on a dot */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* The worm-dots carousel, sized for photos (its own slides are placeholders) */
+.select__carousel.wd {
+  --wd-fg: var(--ink);
+  width: 100%;
+}
+
+.select__carousel .wd-track,
+.select__carousel .wd-pager {
+  --wd-slide: min(100cqi - 2 * var(--wd-peek), 320px, (100dvh - 280px) * 3 / 4);
+}
+
+.select__carousel .wd-slide {
+  position: relative;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.select__carousel.wd--many .wd-strip {
+  display: none;
+}
+
+.select__single {
+  position: relative;
+  width: min(80%, 320px, (100dvh - 280px) * 3 / 4);
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.slide__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slide__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* The お手本 and the shot side by side in a thin frame (timeline and detail) */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border: 1.5px solid #dedede;
+  background: #fff;
+}
+
+.pair__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.pair__empty {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+/* Timeline */
+.timeline {
+  flex: 1;
+  min-height: 0;
+  padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.timeline.is-scrolled {
+  mask-image: linear-gradient(to bottom, transparent, #000 56px);
+}
+
+.timeline__date {
+  margin: 8px 2px 8px;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline__day + .timeline__day .timeline__date {
+  margin-top: 18px;
+}
+
+.timeline__card {
+  display: block;
+  width: 100%;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.timeline__card:active {
+  opacity: 0.75;
+}
+
+/* Detail: the card in the middle, "…" and share right under it at its two edges */
+.detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  padding: 0 20px calc(72px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.detail__actions {
+  display: flex;
+  justify-content: space-between;
+  margin: 14px -6px 0;
+}
+
+.icon-button:disabled {
+  opacity: 0.35;
+}
+
+.detail__notice {
+  min-height: 1.6em;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* Hold to delete inside the "…" sheet */
+.sheet__hold {
+  display: grid;
+  place-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .toast,
+  .stack__count {
+    animation: none;
+  }
+}
+
+.debug-panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 0.7);
+  color: #9fef00;
+  font:
+    10px/1.4 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  word-break: break-all;
+  pointer-events: none;
+}
